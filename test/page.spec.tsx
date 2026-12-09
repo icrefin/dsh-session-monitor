@@ -22,7 +22,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import type { ReactElement } from 'react'
 import { MonitorPage } from '../src/client/MonitorPage.tsx'
 import { CHOOSE_FOLDER } from '../src/client/NewSessionControl.tsx'
-import { MAX_CARDS_LIMIT, MIN_CARDS } from '../src/client/model.ts'
+import { DEFAULT_FONT_SIZE, MAX_CARDS_LIMIT, MAX_FONT_SIZE, MIN_CARDS } from '../src/client/model.ts'
 import { MonitorStore, STORAGE_KEY } from '../src/client/store.ts'
 import { en, type MonitorKey } from '../src/client/locales.ts'
 import type {
@@ -366,7 +366,7 @@ describe('MonitorPage', () => {
     expect(host.querySelector('.dsf-root')).toBeNull()
     expect(loadOlder).not.toHaveBeenCalled()
 
-    await clickByText(en.viewFlow)
+    await clickByText(en.viewProgress)
 
     expect(store.getSnapshot().view).toBe('flow')
     expect(JSON.parse(storage.values.get(STORAGE_KEY) ?? '{}').view).toBe('flow')
@@ -375,6 +375,7 @@ describe('MonitorPage', () => {
     // scrolls, instead of compressing the view into a short cell.
     const grid = host.querySelector<HTMLElement>('.dsm-grid')
     expect(grid?.getAttribute('data-mode')).toBe('flow')
+    // At the default 14px panel font the row keeps its 480px minimum.
     expect(grid?.style.gridAutoRows).toBe('minmax(480px, auto)')
     expect(grid?.style.gridTemplateRows).toBe('')
     expect(host.textContent).toContain('Fix the login bug')
@@ -1572,6 +1573,73 @@ describe('MonitorPage', () => {
     await leaveField(field() as HTMLInputElement)
     expect(store.getSnapshot().maxCards).toBe(MIN_CARDS)
     expect(field()?.value).toBe(String(MIN_CARDS))
+  })
+
+  it('steps the panel font size and scales both views from it', async () => {
+    const list = new Source<SessionListSnapshotLike>({
+      ids: ['session-1'],
+      byId: {
+        'session-1': { id: 'session-1', title: 'Font session', running: false, blank: false, updatedAt: 1_000 },
+      },
+      phase: 'ready',
+    })
+    const sessions: SessionsServiceLike = {
+      list,
+      retain: (id: string) => ({
+        sessionId: id,
+        ready: Promise.resolve({
+          session: { sessionId: id, prompt: vi.fn(async () => ({ ok: true })) },
+          eventSource: new Source(windowOf([])),
+        }),
+        release: vi.fn(),
+      }),
+    }
+    const storage = new FakeStorage()
+    const store = new MonitorStore(storage)
+
+    await renderPage(
+      <MonitorPage
+        t={t}
+        store={store}
+        sessions={sessions}
+        uiSession={{ sessionStatus: new Source(new Map()) }}
+      />,
+    )
+
+    const field = (): HTMLInputElement | null => host.querySelector<HTMLInputElement>('#dsm-font-size')
+    const page = (): HTMLElement => host.querySelector('.dsm-page') as HTMLElement
+    const stepButton = (label: string): HTMLButtonElement | null =>
+      host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+
+    // The toolbar carries the control beside Cards and Per row, and the page
+    // root publishes the size the stylesheet derives every length from.
+    expect(host.textContent).toContain(en.fontSize)
+    expect(field()?.value).toBe(String(DEFAULT_FONT_SIZE))
+    expect(page().style.getPropertyValue('--dsm-fs')).toBe(`${DEFAULT_FONT_SIZE}px`)
+
+    // One click is exactly one pixel, persisted with the other preferences.
+    await clickNthByLabel(en.largerFont, 0)
+    expect(store.getSnapshot().fontSize).toBe(DEFAULT_FONT_SIZE + 1)
+    expect(field()?.value).toBe(String(DEFAULT_FONT_SIZE + 1))
+    expect(page().style.getPropertyValue('--dsm-fs')).toBe(`${DEFAULT_FONT_SIZE + 1}px`)
+    expect(JSON.parse(storage.values.get(STORAGE_KEY) ?? '{}').fontSize).toBe(DEFAULT_FONT_SIZE + 1)
+
+    // A typed size applies directly and reaches the Progress view's minimum
+    // card height, so a larger panel gets taller cards instead of a squeezed
+    // header.
+    await typeIntoField(field() as HTMLInputElement, '20')
+    expect(page().style.getPropertyValue('--dsm-fs')).toBe('20px')
+    await clickByText(en.viewProgress)
+    const grid = host.querySelector<HTMLElement>('.dsm-grid')
+    expect(grid?.style.gridAutoRows).toBe('minmax(600px, auto)')
+
+    // Above the ceiling the field normalises on blur, like the card budget.
+    await clickByText(en.viewCards)
+    await typeIntoField(field() as HTMLInputElement, '99')
+    await leaveField(field() as HTMLInputElement)
+    expect(store.getSnapshot().fontSize).toBe(MAX_FONT_SIZE)
+    expect(field()?.value).toBe(String(MAX_FONT_SIZE))
+    expect(stepButton(en.largerFont)?.disabled).toBe(true)
   })
 
   it('sends custom text instead of a chosen label on a single-select question', async () => {

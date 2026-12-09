@@ -10,7 +10,14 @@
  * @module dsh-session-monitor/client/store
  */
 
-import { clampMaxCards, DEFAULT_MAX_CARDS, MAX_COLUMNS, ORDER_LIMIT } from './model.ts'
+import {
+  clampFontSize,
+  clampMaxCards,
+  DEFAULT_FONT_SIZE,
+  DEFAULT_MAX_CARDS,
+  MAX_COLUMNS,
+  ORDER_LIMIT,
+} from './model.ts'
 
 /**
  * How the monitor grid presents each session.
@@ -70,6 +77,15 @@ export interface MonitorPrefs {
   /** Cards per row; `0` lets the grid fill the column automatically. */
   readonly columns: number
   /**
+   * Font size of the whole panel, in pixels.
+   *
+   * The monitor owns this choice: the toolbar's Font size stepper sets one
+   * number, and both the transcript and the Progress view derive every length
+   * from it. It is deliberately not the harness's content font token, so a
+   * reader can enlarge this panel without enlarging the conversation.
+   */
+  readonly fontSize: number
+  /**
    * How each card presents its session: the live transcript, or the
    * session-wide flow view.
    *
@@ -111,6 +127,7 @@ export function parsePrefs(raw: string | null): MonitorPrefs {
     order: [],
     maxCards: DEFAULT_MAX_CARDS,
     columns: 0,
+    fontSize: DEFAULT_FONT_SIZE,
     view: DEFAULT_VIEW,
     newWorkspaceId: undefined,
   }
@@ -136,6 +153,10 @@ export function parsePrefs(raw: string | null): MonitorPrefs {
     }
     const max = typeof record.maxCards === 'number' && Number.isFinite(record.maxCards) ? record.maxCards : DEFAULT_MAX_CARDS
     const columns = typeof record.columns === 'number' && Number.isFinite(record.columns) ? Math.trunc(record.columns) : 0
+    const fontSize =
+      typeof record.fontSize === 'number' && Number.isFinite(record.fontSize)
+        ? record.fontSize
+        : DEFAULT_FONT_SIZE
     const order: string[] = []
     if (Array.isArray(record.order)) {
       for (const id of record.order) {
@@ -151,6 +172,7 @@ export function parsePrefs(raw: string | null): MonitorPrefs {
       order,
       maxCards: clampMaxCards(max),
       columns: Math.max(0, Math.min(MAX_COLUMNS, columns)),
+      fontSize: clampFontSize(fontSize),
       view: record.view === 'flow' ? 'flow' : DEFAULT_VIEW,
       newWorkspaceId:
         typeof record.newWorkspaceId === 'string' && record.newWorkspaceId !== ''
@@ -331,6 +353,16 @@ export class MonitorStore implements MonitorPrefsSource {
   }
 
   /**
+   * Choose the panel's own font size.
+   * @param px - requested size in pixels; clamped to the supported range.
+   */
+  setFontSize(px: number): void {
+    const next = clampFontSize(px)
+    if (next === this.#snapshot.fontSize) return
+    this.#commit({ ...this.#snapshot, fontSize: next })
+  }
+
+  /**
    * Choose how every card presents its session.
    * @param view - the transcript, or the session-wide flow view.
    */
@@ -395,6 +427,7 @@ export class MonitorStore implements MonitorPrefsSource {
           order: next.order,
           maxCards: next.maxCards,
           columns: next.columns,
+          fontSize: next.fontSize,
           view: next.view,
           newWorkspaceId: next.newWorkspaceId,
         }),

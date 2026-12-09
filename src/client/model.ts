@@ -112,6 +112,30 @@ export function clampMaxCards(max: number): number {
   return Math.max(MIN_CARDS, Math.min(MAX_CARDS_LIMIT, requested))
 }
 
+/** Smallest content font the toolbar offers, in pixels. */
+export const MIN_FONT_SIZE = 10
+
+/** Largest content font the toolbar offers, in pixels. */
+export const MAX_FONT_SIZE = 22
+
+/** Font size a monitor with no stored choice starts at, in pixels. */
+export const DEFAULT_FONT_SIZE = 14
+
+/**
+ * Normalise a requested font size to the pixels the toolbar can step through.
+ *
+ * The monitor owns this choice instead of reading the harness's content font
+ * token, so the whole panel — Transcript and Progress alike — scales from one
+ * number the user sets beside Cards and Per row.
+ *
+ * @param px - requested size in pixels.
+ * @returns a whole number between {@link MIN_FONT_SIZE} and {@link MAX_FONT_SIZE}.
+ */
+export function clampFontSize(px: number): number {
+  const whole = Number.isFinite(px) ? Math.trunc(px) : DEFAULT_FONT_SIZE
+  return Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, whole))
+}
+
 /** Hard ceiling on the explicit cards-per-row choice. */
 export const MAX_COLUMNS = 6
 

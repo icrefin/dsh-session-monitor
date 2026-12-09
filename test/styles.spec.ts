@@ -47,16 +47,35 @@ describe('stylesheet', () => {
     expect(literal.filter((rule) => !rule.includes('var('))).toEqual([])
   })
 
-  it('sizes transcript text from the content-font tokens, like the conversation', () => {
-    expect(PANEL_CSS).toMatch(/\.dsm-user\{[^}]*var\(--dsh-content-font-size,/)
-    expect(PANEL_CSS).toMatch(/\.dsm-assistant\{[^}]*var\(--dsh-content-font-size,/)
-    expect(PANEL_CSS).toMatch(/\.dsm-tool\{[^}]*var\(--dsh-content-font-size-secondary,/)
+  it('sizes every transcript length from the toolbar font-size control', () => {
+    // One base per surface: the toolbar's Font size stepper writes --dsm-fs on
+    // the page root, and every text length below it is a fraction of that one
+    // value. The panel owns this choice; it never reads the harness token.
+    expect(PANEL_CSS).toMatch(/\.dsm-page\{--dsm-fs:14px;/)
+    expect(PANEL_CSS).not.toContain('--dsh-content-font-size')
+    expect(PANEL_CSS).toMatch(/\.dsm-page\{[^}]*font-size:var\(--dsm-fs\)/)
+    expect(PANEL_CSS).toMatch(/\.dsm-user\{[^}]*font-size:var\(--dsm-fs\)/)
+    expect(PANEL_CSS).toMatch(/\.dsm-assistant\{[^}]*font-size:var\(--dsm-fs\)/)
+    expect(PANEL_CSS).toMatch(/\.dsm-tool\{[^}]*font-size:calc\(var\(--dsm-fs\)/)
+    expect(PANEL_CSS).toMatch(/\.dsm-modeBtn\{[^}]*font-size:calc\(var\(--dsm-fs\)/)
+    // No rule may pin text back to a literal pixel size.
+    expect(PANEL_CSS).not.toMatch(/font-size:\d/)
   })
 
-  it('sizes the session card head from the global content font setting', () => {
-    // One source of truth on the card: the title is the content size plus 4px,
+  it('sizes the progress view from the same toolbar choice', () => {
+    // The ported view is denser than the page, so it keeps its 12.5/14 ratio,
+    // applied to the page's own base instead of a literal pixel size.
+    expect(PANEL_CSS).toMatch(/\.dsf-root\{[^}]*--dsf-fs:calc\(var\(--dsm-fs,14px\) \* \.893\)/)
+    expect(PANEL_CSS).toMatch(/\.dsf-root\{[^}]*font-size:var\(--dsf-fs\)/)
+    expect(PANEL_CSS).toMatch(/\.dsf-status\{[^}]*font-size:calc\(var\(--dsf-fs\)/)
+    expect(PANEL_CSS).toMatch(/\.dsf-stepTitle\{[^}]*font-size:calc\(var\(--dsf-fs\)/)
+    expect(PANEL_CSS).toMatch(/\.dsf-foot\{[^}]*font-size:calc\(var\(--dsf-fs\)/)
+  })
+
+  it('sizes the session card head from the same toolbar choice', () => {
+    // One source of truth on the card: the title is the panel size plus 4px,
     // and the head's second line is exactly 1.5x smaller than that title.
-    expect(PANEL_CSS).toMatch(/\.dsm-card\{[^}]*--dsm-card-title-size:calc\(var\(--dsh-content-font-size,/)
+    expect(PANEL_CSS).toMatch(/\.dsm-card\{[^}]*--dsm-card-title-size:calc\(var\(--dsm-fs\) \+ 4px\)/)
     expect(PANEL_CSS).toMatch(/\.dsm-card\{[^}]*--dsm-card-sub-size:calc\(var\(--dsm-card-title-size\) \/ 1\.5\)/)
     expect(PANEL_CSS).toMatch(/\.dsm-cardTitle\{[^}]*font-size:var\(--dsm-card-title-size\)/)
     expect(PANEL_CSS).toMatch(/\.dsm-cardOpen\{[^}]*font-size:var\(--dsm-card-title-size\)/)

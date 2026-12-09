@@ -66,6 +66,8 @@ interface LocaleService {
    * chain. Optional: a composition without it leaves the map's English entry.
    */
   resolveText?(text: Readonly<Record<string, string>>): string
+  /** Active language; the describing call asks for phrases in it. */
+  getLocale?(): { readonly active?: string }
 }
 
 /** Structural face of the client slot service. */
@@ -142,6 +144,19 @@ export function apply(ctx: ClientContext): void {
      * and left the whole panel blank until a browser reload. An empty result lets
      * the reader fall back to the map's English entry.
      */
+    /**
+     * The active language, read per describing request rather than cached: a
+     * language switch must reach the model on the next batch.
+     * @returns the locale id, or an empty string when none is exposed.
+     */
+    const localeOf = (): string => {
+      try {
+        return ctx.locale.getLocale?.().active ?? ''
+      } catch {
+        return ''
+      }
+    }
+
     const resolveText = (text: Readonly<Record<string, string>>): string => {
       try {
         const resolved = ctx.locale.resolveText?.(text)
@@ -371,6 +386,7 @@ export function apply(ctx: ClientContext): void {
                 openSession: openSessionFor(),
                 newSession: newSessionActionsFor(),
                 resolveText,
+                localeOf,
               }),
             },
             MonitorPanel,

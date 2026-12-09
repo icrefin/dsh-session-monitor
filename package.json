@@ -1,7 +1,7 @@
 {
   "name": "dsh-session-monitor",
-  "version": "0.14.3",
-  "description": "Multi-grid live monitor for every active and recently used session: transcript or the session flow view, pending questions and prompts, in one panel",
+  "version": "0.15.1",
+  "description": "Multi-grid live monitor for every active and recently used session: transcript or the session progress view, pending questions and prompts, in one panel",
   "keywords": [
     "deepseek-harness",
     "dsh",

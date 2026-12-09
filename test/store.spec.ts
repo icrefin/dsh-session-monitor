@@ -11,7 +11,16 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { MonitorStore, STORAGE_KEY, parsePrefs } from '../src/client/store.ts'
-import { DEFAULT_MAX_CARDS, MAX_CARDS_LIMIT, MAX_COLUMNS, MIN_CARDS, ORDER_LIMIT } from '../src/client/model.ts'
+import {
+  DEFAULT_FONT_SIZE,
+  DEFAULT_MAX_CARDS,
+  MAX_CARDS_LIMIT,
+  MAX_COLUMNS,
+  MAX_FONT_SIZE,
+  MIN_CARDS,
+  MIN_FONT_SIZE,
+  ORDER_LIMIT,
+} from '../src/client/model.ts'
 
 /** In-memory storage that records the last written value. */
 class FakeStorage {
@@ -46,6 +55,15 @@ describe('parsePrefs', () => {
     expect(parsePrefs('{"columns":-2}').columns).toBe(0)
     expect(parsePrefs('{"columns":"4"}').columns).toBe(0)
     expect(parsePrefs('{}').columns).toBe(0)
+  })
+
+  it('reads the panel font size and clamps it to the toolbar range', () => {
+    expect(parsePrefs('{}').fontSize).toBe(DEFAULT_FONT_SIZE)
+    expect(parsePrefs('{"fontSize":18}').fontSize).toBe(18)
+    expect(parsePrefs('{"fontSize":99}').fontSize).toBe(MAX_FONT_SIZE)
+    expect(parsePrefs('{"fontSize":2}').fontSize).toBe(MIN_FONT_SIZE)
+    expect(parsePrefs('{"fontSize":"18"}').fontSize).toBe(DEFAULT_FONT_SIZE)
+    expect(parsePrefs('{"fontSize":17.9}').fontSize).toBe(17)
   })
 
   it('reads the remembered view and falls back to the transcript', () => {
@@ -110,6 +128,7 @@ describe('MonitorStore', () => {
       order: [],
       maxCards: DEFAULT_MAX_CARDS,
       columns: 0,
+      fontSize: DEFAULT_FONT_SIZE,
       view: 'transcript',
     })
 
@@ -141,6 +160,27 @@ describe('MonitorStore', () => {
     expect(store.getSnapshot().columns).toBe(0)
     store.setColumns(3)
     expect(new MonitorStore(storage).getSnapshot().columns).toBe(3)
+  })
+
+  it('remembers the panel font size and restores it after a reload', () => {
+    const storage = new FakeStorage()
+    const store = new MonitorStore(storage)
+    expect(store.getSnapshot().fontSize).toBe(DEFAULT_FONT_SIZE)
+    // One click of the stepper is exactly one pixel, both ways.
+    store.setFontSize(DEFAULT_FONT_SIZE + 1)
+    expect(store.getSnapshot().fontSize).toBe(DEFAULT_FONT_SIZE + 1)
+    store.setFontSize(DEFAULT_FONT_SIZE)
+    expect(store.getSnapshot().fontSize).toBe(DEFAULT_FONT_SIZE)
+    // The floor and the ceiling hold for every caller, not only the toolbar.
+    store.setFontSize(1)
+    expect(store.getSnapshot().fontSize).toBe(MIN_FONT_SIZE)
+    store.setFontSize(99)
+    expect(store.getSnapshot().fontSize).toBe(MAX_FONT_SIZE)
+    // At the ceiling a further request is not a change and must not write.
+    const writes = storage.writes
+    store.setFontSize(MAX_FONT_SIZE)
+    expect(storage.writes).toBe(writes)
+    expect(new MonitorStore(storage).getSnapshot().fontSize).toBe(MAX_FONT_SIZE)
   })
 
   it('remembers the view choice and restores it after a reload', () => {

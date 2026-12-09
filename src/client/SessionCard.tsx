@@ -72,6 +72,8 @@ export interface SessionCardProps {
   readonly openSession?: ((sessionId: string) => void) | undefined
   /** How this card presents its session: the transcript, or the session flow. */
   readonly view: MonitorView
+  /** Active locale id, read per request so a language switch reaches the model. */
+  readonly localeOf?: (() => string) | undefined
   /** Whether the user already looked at this Session's finished run. */
   readonly acknowledged?: boolean | undefined
   /**
@@ -85,6 +87,9 @@ export interface SessionCardProps {
 
 /** Longest draft kept in a card composer. */
 const MAX_DRAFT = 4000
+
+/** Locale reader used when the composition exposes none: the page's own default. */
+const DEFAULT_LOCALE = (): string => 'en'
 
 /** Queued rows a card lists before it summarises the rest. */
 const MAX_QUEUE_ROWS = 3
@@ -241,6 +246,7 @@ export function SessionCard({
   view,
   acknowledged,
   resolveText,
+  localeOf,
 }: SessionCardProps): ReactElement {
   // The flow view draws the whole session, so it asks the binding to load the
   // older pages; the transcript keeps its readable tail window.
@@ -717,6 +723,13 @@ export function SessionCard({
       {view === 'flow' ? (
         <FlowView
           t={t}
+          sessionId={session.id}
+          localeOf={localeOf ?? DEFAULT_LOCALE}
+          modelRoute={
+            typeof modelState?.current?.provider === 'string' && typeof modelState.current.model === 'string'
+              ? { provider: modelState.current.provider, model: modelState.current.model }
+              : undefined
+          }
           entries={feed.entries}
           running={running}
           pending={flowPending}

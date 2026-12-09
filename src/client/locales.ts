@@ -5,6 +5,11 @@
  * a language switch re-renders mounted cards without a reload. `zh` is typed
  * against `en`: a missing key fails the build instead of showing a raw key.
  *
+ * The `flow*` keys belong to the **Progress** view — the session-progress panel
+ * ported under the `dsf-` class prefix. Their names stay `flow` because the
+ * view, its modules and the stored `'flow'` preference are named that way
+ * internally; only the toolbar label reads *Progress*.
+ *
  * @module dsh-session-monitor/client/locales
  */
 
@@ -16,7 +21,7 @@ export const en = {
   title: 'Session Monitor',
   /** Page introduction. */
   description:
-    'Every active and recently used session on one grid: a live transcript or the session flow, pending questions, and a composer inside each card.',
+    'Every active and recently used session on one grid: a live transcript or the session progress view, pending questions, and a composer inside each card.',
   /** Toolbar: how many cards the grid shows. */
   shown: '{count} shown',
   /** Toolbar: waiting-session count. */
@@ -29,6 +34,12 @@ export const en = {
   fewerCards: 'One fewer card',
   /** Toolbar: raise the card budget by one. */
   moreCards: 'One more card',
+  /** Toolbar: the panel font size, in pixels. */
+  fontSize: 'Font size',
+  /** Toolbar: lower the panel font size by one pixel. */
+  smallerFont: 'Smaller text',
+  /** Toolbar: raise the panel font size by one pixel. */
+  largerFont: 'Larger text',
   /** Toolbar: cards-per-row label. */
   columns: 'Per row',
   /** Toolbar: automatic grid filling. */
@@ -37,99 +48,99 @@ export const en = {
   viewMode: 'View mode',
   /** Toolbar: the transcript view. */
   viewCards: 'Transcript',
-  /** Toolbar: the flow view. */
-  viewFlow: 'Flow',
-  /** Flow: status pill, a turn is running. */
+  /** Toolbar: the progress view. */
+  viewProgress: 'Progress',
+  /** Progress: status pill, a turn is running. */
   flowStatusRunning: 'Running',
-  /** Flow: status pill, the session is blocked on the user. */
+  /** Progress: status pill, the session is blocked on the user. */
   flowStatusWaiting: 'Waiting for you',
-  /** Flow: status pill, the turn finished. */
+  /** Progress: status pill, the turn finished. */
   flowStatusDone: 'Turn complete',
-  /** Flow: status pill, the turn ended with an error. */
+  /** Progress: status pill, the turn ended with an error. */
   flowStatusFailed: 'Turn failed',
-  /** Flow: status pill, no turn is running. */
+  /** Progress: status pill, no turn is running. */
   flowStatusIdle: 'Idle',
-  /** Flow: which turn the header describes. */
+  /** Progress: which turn the header describes. */
   flowTurnLabel: 'Turn {turn}',
-  /** Flow: elapsed time of the current turn. */
+  /** Progress: elapsed time of the current turn. */
   flowElapsedLabel: 'Elapsed {time}',
-  /** Flow: accessible name of the step rail. */
+  /** Progress: accessible name of the step rail. */
   flowRailLabel: 'This turn: {done} of {total} steps done',
-  /** Flow: steps of the current turn that finished. */
+  /** Progress: steps of the current turn that finished. */
   flowDoneCount: '{count} done',
-  /** Flow: steps of the current turn that run. */
+  /** Progress: steps of the current turn that run. */
   flowRunningCount: '{count} running',
-  /** Flow: steps that failed. */
+  /** Progress: steps that failed. */
   flowFailedCount: '{count} failed',
-  /** Flow: the numbered label, read by a screen reader. */
+  /** Progress: the numbered label, read by a screen reader. */
   flowStepNumberLabel: 'Step {label}',
-  /** Flow: heading above the numbered list. */
+  /** Progress: heading above the numbered list. */
   flowSessionHeading: 'Session',
-  /** Flow: prompt row tag. */
+  /** Progress: prompt row tag. */
   flowPromptTag: 'You',
-  /** Flow: rows dropped from the front of the list. */
+  /** Progress: rows dropped from the front of the list. */
   flowOmitted: '+{count} earlier',
-  /** Flow: activity card while the model is producing text. */
+  /** Progress: activity card while the model is producing text. */
   flowActivityThinking: 'Thinking',
-  /** Flow: activity card while a tool call runs. */
+  /** Progress: activity card while a tool call runs. */
   flowActivityTool: 'Running {tool}',
-  /** Flow: activity card while an approval is pending. */
+  /** Progress: activity card while an approval is pending. */
   flowActivityApproval: 'Waiting for your approval',
-  /** Flow: activity card while a question is pending. */
+  /** Progress: activity card while a question is pending. */
   flowActivityQuestion: 'Waiting for your answer',
-  /** Flow: activity card after a turn finished. */
+  /** Progress: activity card after a turn finished. */
   flowActivityDone: 'This turn is complete',
-  /** Flow: activity card while nothing runs. */
+  /** Progress: activity card while nothing runs. */
   flowActivityIdle: 'Waiting for your next message',
-  /** Flow: step title, the step wrote a file. */
+  /** Progress: step title, the step wrote a file. */
   flowStepWriting: 'Writing {name}',
-  /** Flow: step title, the step changed a file. */
+  /** Progress: step title, the step changed a file. */
   flowStepEditing: 'Editing {name}',
-  /** Flow: step title, the step wrote more than one file. */
+  /** Progress: step title, the step wrote more than one file. */
   flowStepWritingMore: 'Writing {name} +{count} more',
-  /** Flow: step title, the step changed more than one file. */
+  /** Progress: step title, the step changed more than one file. */
   flowStepEditingMore: 'Editing {name} +{count} more',
-  /** Flow: the command runs tests. */
+  /** Progress: the command runs tests. */
   flowBashPurposeTests: 'running tests',
-  /** Flow: the command installs dependencies. */
+  /** Progress: the command installs dependencies. */
   flowBashPurposeInstall: 'installing dependencies',
-  /** Flow: the command builds the project. */
+  /** Progress: the command builds the project. */
   flowBashPurposeBuild: 'building the project',
-  /** Flow: the command searches code or files. */
+  /** Progress: the command searches code or files. */
   flowBashPurposeSearch: 'searching the code',
-  /** Flow: the command is a git operation. */
+  /** Progress: the command is a git operation. */
   flowBashPurposeGit: 'working with git',
-  /** Flow: the command uses the network. */
+  /** Progress: the command uses the network. */
   flowBashPurposeNetwork: 'using the network',
-  /** Flow: the command inspects or changes files. */
+  /** Progress: the command inspects or changes files. */
   flowBashPurposeFiles: 'inspecting or changing files',
-  /** Flow: the command inspects processes or system state. */
+  /** Progress: the command inspects processes or system state. */
   flowBashPurposeProcesses: 'checking system processes',
-  /** Flow: the command runs a script or interpreter. */
+  /** Progress: the command runs a script or interpreter. */
   flowBashPurposeScript: 'running a script',
-  /** Flow: the command works with a package manager. */
+  /** Progress: the command works with a package manager. */
   flowBashPurposePackages: 'managing packages',
-  /** Flow: no specific intent could be guessed. */
+  /** Progress: no specific intent could be guessed. */
   flowBashPurposeGeneric: 'running a command',
-  /** Flow: fallback title for a step nothing else describes. */
+  /** Progress: fallback title for a step nothing else describes. */
   flowStepWork: 'Working',
-  /** Flow: empty state, the session has no prompt yet. */
+  /** Progress: empty state, the session has no prompt yet. */
   flowEmptyTitle: 'No activity yet',
-  /** Flow: empty state hint. */
+  /** Progress: empty state hint. */
   flowEmptyHint: 'Start a turn and its steps appear here.',
-  /** Flow: the binding is still opening the event log. */
+  /** Progress: the binding is still opening the event log. */
   flowOpeningHistory: 'Opening the session…',
-  /** Flow: the event log could not be read. */
+  /** Progress: the event log could not be read. */
   flowHistoryFailed: 'The session history could not be read.',
-  /** Flow: error line above a failed turn's message. */
+  /** Progress: error line above a failed turn's message. */
   flowErrorLine: 'The turn stopped with an error',
-  /** Flow: how many human prompts the session holds. */
+  /** Progress: how many human prompts the session holds. */
   flowPromptsCount: '{count} prompts',
-  /** Flow: the single-prompt case. */
+  /** Progress: the single-prompt case. */
   flowPromptsCountOne: '1 prompt',
-  /** Flow: how many steps the session holds. */
+  /** Progress: how many steps the session holds. */
   flowStepsCount: '{count} steps',
-  /** Flow: the single-step case. */
+  /** Progress: the single-step case. */
   flowStepsCountOne: '1 step',
   /** Toolbar: restore every removed session. */
   restoreAll: 'Restore removed ({count})',
@@ -321,18 +332,21 @@ export const en = {
 export const zh: typeof en = {
   panel: '会话监视器',
   title: '会话监视器',
-  description: '把每个活跃和最近使用的会话放在一张网格里：实时记录或会话流程、待回答的问题，以及每张卡片自带的输入框。',
+  description: '把每个活跃和最近使用的会话放在一张网格里：实时记录或会话进度、待回答的问题，以及每张卡片自带的输入框。',
   shown: '显示 {count} 个',
   waitingCount: '{count} 个待回答',
   runningCount: '{count} 个运行中',
   cards: '卡片数',
   fewerCards: '减少一张卡片',
   moreCards: '增加一张卡片',
+  fontSize: '字号',
+  smallerFont: '减小字号',
+  largerFont: '增大字号',
   columns: '每行',
   auto: '自动',
   viewMode: '视图模式',
   viewCards: '记录',
-  viewFlow: '流程',
+  viewProgress: '进度',
   flowStatusRunning: '运行中',
   flowStatusWaiting: '等待你处理',
   flowStatusDone: '回合完成',

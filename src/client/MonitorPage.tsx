@@ -11,11 +11,21 @@
  * @module dsh-session-monitor/client/MonitorPage
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactElement,
+} from 'react'
 import type { MonitorTranslate } from './locales.ts'
 import {
   autoColumns,
   collectSessions,
+  DEFAULT_FONT_SIZE,
   defaultWorkspaceId,
   displayOrder,
   gridRows,
@@ -26,6 +36,7 @@ import type { MonitorStore } from './store.ts'
 import type { MonitorPrefs } from './store.ts'
 import { CardErrorBoundary } from './Boundaries.tsx'
 import { CardBudgetControl } from './CardBudgetControl.tsx'
+import { FontSizeControl } from './FontSizeControl.tsx'
 import { NewSessionControl } from './NewSessionControl.tsx'
 import { SessionCard } from './SessionCard.tsx'
 import type {
@@ -76,13 +87,27 @@ export interface MonitorPageProps {
    * reaches React as a string — a locale map rendered as a child throws.
    */
   readonly resolveText?: ResolveTextLike | undefined
+  /**
+   * Active locale id, read by a flow card when it describes a shell command.
+   *
+   * Optional like every foreign read: a composition without it asks the host
+   * for English phrases.
+   */
+  readonly localeOf?: (() => string) | undefined
 }
 
 /** Explicit cards-per-row choices; `0` (Auto) is offered separately. */
 const COLUMN_CHOICES = [2, 3, 4, 5, MAX_COLUMNS]
 
-/** Shortest cell the flow view is readable in; the grid scrolls beyond this. */
+/**
+ * Shortest cell the Progress view is readable in; the grid scrolls beyond this.
+ *
+ * The row's real minimum adds 20px for every pixel the toolbar's font-size
+ * control sits above the 14px default, so a larger panel font gets a taller card
+ * instead of a squashed header. The grid scrolls either way.
+ */
 const FLOW_MIN_CARD_HEIGHT = 480
+const FLOW_MIN_CARD_FONT_SLOPE = 20
 
 /**
  * Stable empty Workspace list.
@@ -171,6 +196,7 @@ export function MonitorPage({
   openSession,
   newSession,
   resolveText,
+  localeOf,
 }: MonitorPageProps): ReactElement {
   const list = useServiceSnapshot<SessionListSnapshotLike>(sessions?.list)
   const statuses = useServiceSnapshot<ReadonlyMap<string, SessionStatusLike>>(uiSession?.sessionStatus)
@@ -182,6 +208,7 @@ export function MonitorPage({
   const readPrefs = useCallback((): MonitorPrefs => store.getSnapshot(), [store])
   const prefs = useSyncExternalStore(subscribePrefs, readPrefs, readPrefs)
   const handleMaxCards = useCallback((value: number): void => store.setMaxCards(value), [store])
+  const handleFontSize = useCallback((value: number): void => store.setFontSize(value), [store])
 
   const [now, setNow] = useState<number>(() => Date.now())
   useEffect(() => {
@@ -355,7 +382,7 @@ export function MonitorPage({
   const gridStyle = flow
     ? {
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-        gridAutoRows: `minmax(${FLOW_MIN_CARD_HEIGHT}px, auto)`,
+        gridAutoRows: `minmax(${FLOW_MIN_CARD_HEIGHT + (prefs.fontSize - DEFAULT_FONT_SIZE) * FLOW_MIN_CARD_FONT_SLOPE}px, auto)`,
         alignContent: 'start',
       }
     : {
@@ -363,8 +390,13 @@ export function MonitorPage({
         gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
       }
 
+  // One number owns every length in the panel: the toolbar stepper writes it
+  // here as the page's base custom property, and both the transcript and the
+  // Progress view derive their sizes from it.
+  const pageStyle = { '--dsm-fs': `${prefs.fontSize}px` } as CSSProperties
+
   return (
-    <div className="dsm-page">
+    <div className="dsm-page" style={pageStyle}>
       <div className="dsm-inner">
         <header className="dsm-header">
           <div className="dsm-titleRow">
@@ -413,7 +445,7 @@ export function MonitorPage({
               aria-pressed={prefs.view === 'flow'}
               onClick={() => store.setView('flow')}
             >
-              {t('viewFlow')}
+              {t('viewProgress')}
             </button>
           </div>
           <CardBudgetControl t={t} value={prefs.maxCards} onChange={handleMaxCards} />
@@ -433,6 +465,7 @@ export function MonitorPage({
               ))}
             </select>
           </label>
+          <FontSizeControl t={t} value={prefs.fontSize} onChange={handleFontSize} />
           <button
             type="button"
             className="dsm-btn"
@@ -463,6 +496,7 @@ export function MonitorPage({
                   openSession={openSession}
                   acknowledged={prefs.acknowledged.has(entry.id)}
                   resolveText={resolveText}
+                  localeOf={localeOf}
                   view={prefs.view}
                 />
               </CardErrorBoundary>

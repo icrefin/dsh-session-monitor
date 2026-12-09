@@ -67,7 +67,7 @@ function card(markup: string): string {
   <header class="dsm-cardHead">
     <span class="dsm-dot" data-state="running"></span>
     <div class="dsm-cardHeadText">
-      <div class="dsm-cardTitle">Flow preview</div>
+      <div class="dsm-cardTitle">Progress preview</div>
       <div class="dsm-cardSub"><span class="dsm-cardWorkspace">dsh-plugins</span></div>
     </div>
     <button type="button" class="dsm-iconBtn" title="Remove from monitor">×</button>
@@ -85,7 +85,7 @@ const TOKENS = `
 --dsw-alias-state-business-primary:#2f6fed;--dsw-alias-state-success-primary:#1a9b57;
 --dsw-alias-state-warn-primary:#c98212;--dsw-alias-state-error-primary:#cc3b3b;
 --dsw-alias-label-primary-foreground:#ffffff;--dsw-alias-button-primary-fill:#2f6fed;--dsw-alias-button-primary-hover:#2560d6;
---dsh-content-font-size:14px;--dsh-content-font-delta:0px;
+--dsm-fs:14px;
 `
 
 describe('FlowView', () => {
@@ -140,7 +140,7 @@ describe('FlowView', () => {
     const waitingMarkup = renderToStaticMarkup(
       <FlowView t={t} entries={entries} running={true} pending={pending} opening={false} failed={false} />,
     )
-    const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Flow view preview</title><style>
+    const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Progress view preview</title><style>
 :root{${TOKENS}}
 *{box-sizing:border-box}
 body{margin:0;padding:28px;background:var(--dsw-alias-bg-base);font:14px/22px -apple-system,system-ui,"PingFang SC",sans-serif;color:var(--dsw-alias-label-primary);-webkit-font-smoothing:antialiased}

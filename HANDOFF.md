@@ -1,7 +1,12 @@
 # Handoff — dsh-session-monitor
 
-**Version:** 0.14.3 · **Runtime:** dsh 0.2.2-rc.3 · **Host:** DeepSeek Harness web GUI
-**Written:** 2026-11-02 · **Updated:** 2026-11-23 (0.14.3 keeps every card action in Flow mode: the pending answer block sits at the top of the flow body, and the queue plus the composer with permission/model/usage/Stop/Send stay below the flow. Flow mode now gives cards a 480 px minimum. 0.14.2 syncs the flow titles with dsh-session-progress 0.3.5: a shell step's purpose is the title itself, capitalized, and the "Using bash:" prefix is gone. 0.14.1: a toolbar **Transcript | Flow** switch. Flow replaces each card's transcript body with the exact `dsh-session-progress` panel — status, turn, elapsed, current prompt, step rail, activity card, the whole session as numbered prompt blocks and steps, totals — ported under the `dsf-` class prefix, and the card asks its retained binding for the older history pages. The transcript, pending block, queue and composer return with Transcript. See section 1a. 0.11.8: a card title click now also unfolds the Workspace group that holds the Session — `src/client/workspaceReveal.ts` resolves the owner from `ctx.workspaces.list` membership (cwd fallback) and clicks the sidebar's folded `workspace:<id>` tree item before navigating, because the host only auto-expands groups with no explicit expansion entry. 0.11.7: the card head is one step above the transcript — the session title is the content size plus 4 px (18 px at the default) and the workspace/state/time line under it is exactly 1.5x smaller (12 px), both still reading the global content-font token. 0.11.6: the real "This page could not be drawn" cause — a read of the nested Cordis service `uiSession.sessionStatus` through the context proxy, which the rc.3 runtime rejects during render; it is now resolved reflectively. 0.11.5 closed the page-level foreign-data holes around it and made the fallback print its reason)
+**Version:** 0.15.1 · **Runtime:** dsh 0.2.2-rc.3 · **Host:** DeepSeek Harness web GUI
+**Written:** 2026-11-02 · **Updated:** 2026-12-08 (0.15.1 renames the **Flow** view to **Progress**
+and gives the panel its own **Font size** stepper in the toolbar, beside **Cards** and
+**Per row**: one pixel number (10-22) writes `--dsm-fs` on the page root, the transcript and its
+chrome derive every size from it, and the embedded progress view derives `--dsf-fs` from the same
+value at its 12.5/14 ratio. The panel no longer reads the harness content-font token. See
+section 1a. 0.15.0 asks the companion `dsh-session-progress` purpose route from Progress cards on each Session's own provider/model0.15.0 asks the companion `dsh-session-progress` purpose route from Flow cards on each Session's own provider/model — `src/client/usePurposes.ts`; a card whose Session exposes no route asks nothing and keeps the local phrase. 0.14.3 keeps every card action in Flow mode: the pending answer block sits at the top of the flow body, and the queue plus the composer with permission/model/usage/Stop/Send stay below the flow. Flow mode now gives cards a 480 px minimum. 0.14.2 syncs the flow titles with dsh-session-progress 0.3.5: a shell step's purpose is the title itself, capitalized, and the "Using bash:" prefix is gone. 0.14.1: a toolbar **Transcript | Flow** switch. Flow replaces each card's transcript body with the exact `dsh-session-progress` panel — status, turn, elapsed, current prompt, step rail, activity card, the whole session as numbered prompt blocks and steps, totals — ported under the `dsf-` class prefix, and the card asks its retained binding for the older history pages. The transcript, pending block, queue and composer return with Transcript. See section 1a. 0.11.8: a card title click now also unfolds the Workspace group that holds the Session — `src/client/workspaceReveal.ts` resolves the owner from `ctx.workspaces.list` membership (cwd fallback) and clicks the sidebar's folded `workspace:<id>` tree item before navigating, because the host only auto-expands groups with no explicit expansion entry. 0.11.7: the card head is one step above the transcript — the session title is the content size plus 4 px (18 px at the default) and the workspace/state/time line under it is exactly 1.5x smaller (12 px), both still reading the global content-font token. 0.11.6: the real "This page could not be drawn" cause — a read of the nested Cordis service `uiSession.sessionStatus` through the context proxy, which the rc.3 runtime rejects during render; it is now resolved reflectively. 0.11.5 closed the page-level foreign-data holes around it and made the fallback print its reason)
 **Repo:** this repository (`dsh-plugins`), directory `dsh-session-monitor/`
 
 This document is for the next person (or agent) picking this work up on **another machine**.
@@ -11,7 +16,7 @@ It records what exists, what was verified, what was not, and what to do next.
 
 ## 1. One-paragraph status
 
-The plugin is feature-complete for its stated purpose and passes `pnpm check` (236 tests, both
+The plugin is feature-complete for its stated purpose and passes `pnpm check` (240 tests, both
 halves typechecked, loader bundle built). It is installed into the **web profile** on the machine
 where it was written, currently **0.14.3**. The 0.11.4 fix answers the reported symptom — an
 occasional blank centre column that only a browser reload cleared: an approval carrying a
@@ -22,9 +27,32 @@ checked by an agent** (no browser control); the user reloads the page to pick up
 
 ---
 
-## 1a. 0.14.3 — Flow mode
+## 1a. 0.15.1 — the Progress label and the panel font size
 
-**0.14.3** keeps every card action in Flow mode. Only the transcript rows are replaced: the pending
+**0.15.1** makes two changes the operator asked for in one round.
+
+1. **The view is labelled Progress.** `viewFlow` became `viewProgress` in both locale
+   dictionaries (English *Progress*, Chinese *进度*); `MonitorPage` renders the new key.
+   Everything else keeps its internal `flow` name — the `flow*` locale keys, `FlowView.tsx`,
+   `flowProgress.ts`, the `dsf-` class prefix and the stored `view: 'flow'` preference — so an
+   existing browser's remembered view still resolves, and the ported modules keep the names their
+   upstream counterpart uses. The locale module doc says so.
+2. **The panel owns its font size.** The toolbar carries a **Font size** stepper beside **Cards**
+   and **Per row** (`src/client/FontSizeControl.tsx`, same draft/clamp behaviour as the card
+   budget). The preference is `fontSize`, a whole pixel in 10-22, default 14, stored with the
+   other preferences in `dsh-session-monitor:prefs`. `MonitorPage` writes it on the page root as
+   `--dsm-fs`; the stylesheet derives every text length and every text-bearing control height
+   from that one value, and `.dsf-root` derives `--dsf-fs:calc(var(--dsm-fs,14px) * .893)` so the
+   embedded progress view stays denser but scales with the same choice. No rule pins a literal
+   pixel font size, and the panel **no longer reads** `--dsh-content-font-size`: Settings →
+   General → Font size does not move this panel. Progress mode's minimum card row is
+   480 px + 20 px per pixel above the 14 px default, so a large font gets a taller card instead
+   of a squeezed header.
+
+The markup, the pending-answer placement, the composer and the purpose route are unchanged; the
+size choice reaches every card in both views because it lives on the page root.
+
+**0.14.3** keeps every card action in Progress mode. Only the transcript rows are replaced: the pending
 answer block moves to the top of the flow body (inside its scroll region), and the queue plus the
 composer with permission/model/usage/Stop/Send stay below the flow. Flow cards get a 480 px minimum.
 The composer sends through the same `session.prompt()` in both modes; the pending block answers
@@ -48,10 +76,15 @@ The toolbar carries a **Transcript | Flow** switch (`view` in `dsh-session-monit
   `formatStamp`, `formatClock`, the argument/file helpers). `flowTitles.ts`, `flowBashPurpose.ts`
   and `FlowIcons.tsx` are the title/fallback/glyph ports. The stylesheet is the progress panel's CSS
   with `dsp-` → `dsf-`, so both plugins can be enabled without stylesheet collisions.
-- **No host half was added.** The progress panel's model-written shell purposes need its host route;
-  the monitor stays host-empty and therefore always uses the local purpose phrase (still never the
-  command text). The purpose is the title itself, capitalized; this is the one intentional
-  difference.
+- **No host half was added; the companion route is used.** The progress panel's model-written shell
+  purposes need its host route. The monitor keeps `src/index.ts` empty and, in Progress mode, asks that
+  same loopback route (`api/dsh-session-progress/purposes`) for one batch per visible card. Every
+  request carries the card's Session and **its own provider/model**, read from the shared model
+  directory the composer shows (`modelDirectories.directoryFor(...).store.current`). There is no
+  fallback route: a card without a provider/model asks nothing and keeps the local phrase, and a
+  404 (companion plugin absent) stops all further asks for the page load. The host caches by command
+  hash, so the two plugins never describe a command twice. The purpose is the title itself,
+  capitalized.
 - **Whole session.** In flow mode `useSessionFeed(..., { fullHistory: true })` asks the retained
   binding for older pages (`binding.session.loadOlder()`) until `hasMore` is false, a page adds
   nothing, the 500-page cap is hit, or the card unmounts. The transcript mode keeps its tail window;
@@ -132,7 +165,9 @@ rename or delete sessions.
 
 ## 4. Architecture: what it reads, and why
 
-The host half is empty on purpose. Every fact and verb already exists in the client:
+The host half is empty on purpose (the one exception is the *client's* optional call to the
+`dsh-session-progress` purpose route, which keeps that plugin the only describer and its cache the
+only one). Every fact and verb already exists in the client:
 
 | Fact / verb | Source |
 |---|---|
@@ -321,7 +356,7 @@ toolbar, no page error). That is the first real-browser check of the panel since
 
 Proven:
 
-- `pnpm check`: 236 tests — model (selection, budget floor/ceiling, the shrink re-seed, transcript, live chunks, whole long messages, grid fit, timestamps, localized approval copy,
+- `pnpm check`: 240 tests — model (selection, budget floor/ceiling, the shrink re-seed, transcript, live chunks, whole long messages, grid fit, timestamps, localized approval copy,
   Workspace label/default rules, stable replacement with the displaced card kept at the order tail),
   store (persistence incl. the remembered new-session Workspace and the spawned-blank set,
   clamping, notification), manifest (three ids, activation order, version chip),

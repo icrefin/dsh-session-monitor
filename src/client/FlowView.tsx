@@ -44,8 +44,9 @@ import {
   type SessionItem,
   type StepItem,
 } from './flowProgress.ts'
-import { activityDetail, stepTitle, type PurposeOf } from './flowTitles.ts'
+import { activityDetail, commandListOf, stepTitle, type PurposeOf } from './flowTitles.ts'
 import type { MonitorTranslate } from './locales.ts'
+import { useCommandPurposes, type PurposeRouteLike } from './usePurposes.ts'
 import type { EventEntryLike, PendingInteractionLike } from './types.ts'
 
 /** Props of one session's flow view. */
@@ -71,6 +72,15 @@ export interface FlowViewProps {
   readonly pendingSlot?: ReactNode
   /** Keep the pending answer block at the top instead of following the tail. */
   readonly holdTop?: boolean
+  /** The Session this card shows; the host ties a describing call to it. */
+  readonly sessionId?: string | undefined
+  /** Active locale id, read per request so a language switch reaches the model. */
+  readonly localeOf?: (() => string) | undefined
+  /**
+   * The provider/model this Session uses, from the same model directory its
+   * composer reads. Absent means no describing call: the local phrase stays.
+   */
+  readonly modelRoute?: PurposeRouteLike | undefined
 }
 
 /** The visual tone of the status pill. */
@@ -78,16 +88,6 @@ type StatusTone = 'running' | 'waiting' | 'done' | 'failed' | 'idle'
 
 /** Distance from the bottom, in pixels, still counted as "following". */
 const FOLLOW_SLACK = 28
-
-/**
- * No model-written descriptions are requested by the monitor.
- *
- * The progress panel asks its host to describe a shell command with a small
- * model call. The monitor is a multi-session grid and deliberately keeps its host
- * half empty (one model call per card would be a bill, not a view), so the local
- * phrase fallback is always used. A shell command is still never drawn.
- */
-const NO_PURPOSE: PurposeOf = () => undefined
 
 /**
  * Pick the tone the header reports.
@@ -274,6 +274,9 @@ export function FlowView({
   failed,
   pendingSlot,
   holdTop = false,
+  sessionId = '',
+  localeOf,
+  modelRoute,
 }: FlowViewProps): ReactElement {
   const waiting = pending !== undefined
   const model = useMemo(
@@ -281,6 +284,24 @@ export function FlowView({
     [entries, running, waiting, pending],
   )
   const now = useFlowNow(model.running)
+  // The describing call follows the Session's own provider/model. Without a
+  // route the hook asks nothing and every title keeps its local phrase.
+  const locale = useMemo(() => {
+    try {
+      const value = typeof localeOf === 'function' ? localeOf() : ''
+      return value === '' ? 'en' : value
+    } catch {
+      return 'en'
+    }
+  }, [localeOf, model.prompts, model.items.length])
+  const commands = useMemo(() => commandListOf(model), [model])
+  const purposeOf = useCommandPurposes(
+    commands,
+    locale,
+    modelRoute === undefined
+      ? undefined
+      : { sessionId, route: { provider: modelRoute.provider, model: modelRoute.model } },
+  )
 
   const bodyRef = useRef<HTMLDivElement | null>(null)
   const followRef = useRef(true)
@@ -334,12 +355,12 @@ export function FlowView({
         item.kind === 'prompt' ? (
           <PromptRow key={item.key} item={item} t={t} />
         ) : (
-          <StepRow key={item.key} item={item} t={t} purposeOf={NO_PURPOSE} />
+          <StepRow key={item.key} item={item} t={t} purposeOf={purposeOf} />
         ),
       ),
     // Membership and the quiet prefix only change with the row count, the cap or
     // the moment the running step settles; streaming text stays in `tail`.
-    [settled.length, model.omitted, model.prompts, lastItem?.kind === 'step' ? lastItem.status : '', t],
+    [settled.length, model.omitted, model.prompts, lastItem?.kind === 'step' ? lastItem.status : '', t, purposeOf],
   )
 
   const tone = toneOf(model)
@@ -350,7 +371,7 @@ export function FlowView({
   const currentSteps = model.items.filter(
     (item): item is StepItem => item.kind === 'step' && item.prompt === model.prompts,
   )
-  const detail = activityDetail(model, true, t, NO_PURPOSE)
+  const detail = activityDetail(model, true, t, purposeOf)
   const empty = model.items.length === 0
 
   return (
@@ -450,7 +471,7 @@ export function FlowView({
             {model.omitted > 0 ? <div className="dsf-omitted">{t('flowOmitted', { count: model.omitted })}</div> : null}
             <ol className="dsf-items">
               {settledRows}
-              {tail === undefined ? null : <StepRow key={tail.key} item={tail} t={t} purposeOf={NO_PURPOSE} />}
+              {tail === undefined ? null : <StepRow key={tail.key} item={tail} t={t} purposeOf={purposeOf} />}
             </ol>
           </div>
         )}
